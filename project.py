@@ -64,13 +64,16 @@ def main():
             except ValueError:
                 sys.exit("Invalid DNA Sequence(s).")
 
+            # Implement dictionary for codon count
+
             f.writelines(f"{d[0]}\n"
+                         f"Length of DNA: {len(dna)} bp\n"
                          f"DNA Sequence (coding strand): {dna}\n"
                          f"DNA (template strand): {get_template_strand(mrna)}\n"
                          f"Transcript (mRNA): {mrna}\n"
                          f"Protein: {translate(codons)}\n"
                          f"Most Frequent Codon(s): {codon_count(codons)}\n"
-                         f"GC Content (coding strand): \n\n")
+                         f"GC Content (coding strand): {get_gc_content(dna)}\n\n")
 
 
 def is_dna(dna):
@@ -122,20 +125,27 @@ def get_codons(mrna):
 def codon_count(codons):
     sorted_codons = sorted(codons, key=lambda codon: codons.count(codon), reverse=True)
     sorted_codons_count = {codon: codons.count(codon) for codon in sorted_codons}
-    most_freq = []
-    codon = next(iter(sorted_codons_count))
-    most_freq.append(codon)
-    most_freq_count = sorted_codons_count.pop(codon)
 
-    for next_codon, count in sorted_codons_count.items():
-        if count == most_freq_count:
-            most_freq.append(next_codon)
+    highest_count = sorted_codons_count[next(iter(sorted_codons_count))]
+    for codon in sorted_codons_count.copy():
+        if sorted_codons_count[codon] != highest_count:
+            sorted_codons_count.pop(codon)
 
-    return ", ".join(most_freq)
+    counted_codons = []
+    for codon in sorted_codons_count:
+        counted_codons.append(f"{codon} ({sorted_codons_count[codon]})")
+
+    return ", ".join(counted_codons)
 
 
 def get_gc_content(dna):
-    ...
+    count = 0
+    for b in dna:
+        if b in ["C", "G"]:
+            count += 1
+
+    gc_content = round(count / len(dna) * 100, 2)
+    return f"{gc_content}%"
 
 
 if __name__ == "__main__":
