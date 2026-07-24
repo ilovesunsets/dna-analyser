@@ -41,20 +41,21 @@ def main():
     try:
         with open(sys.argv[1]) as file:
             for values in SimpleFastaParser(file):
-                data.append(values)
+                data.append(values) # List of tuples (sequence name, sequence)
     except FileNotFoundError:
         sys.exit("File cannot be opened")
 
     if not data:
         sys.exit("No DNA sequence found.")
+
     dna_seqs = [d[1] for d in data]
     for seq in dna_seqs:
         if not is_dna(seq):
-            sys.exit("Invalid DNA sequence")
+            sys.exit("Invalid DNA sequence.")
 
-    # Write transcription and translation
+    # Write output
     with open(sys.argv[2], "w") as f:
-        for d in data:
+        for i, d in enumerate(data, start=1):
             dna = d[1]
             # Using coding strand, mRNA is the same except U instead of T
             mrna = dna.replace("T", "U")
@@ -64,16 +65,14 @@ def main():
             except ValueError:
                 sys.exit("Invalid DNA Sequence(s).")
 
-            # Implement dictionary for codon count
-
-            f.writelines(f"{d[0]}\n"
+            f.writelines(f"Sequence #{i}: {d[0]}\n"
                          f"Length of DNA: {len(dna)} bp\n"
                          f"DNA Sequence (coding strand): {dna}\n"
                          f"DNA (template strand): {get_template_strand(mrna)}\n"
                          f"Transcript (mRNA): {mrna}\n"
                          f"Protein: {translate(codons)}\n"
                          f"Most Frequent Codon(s): {codon_count(codons)}\n"
-                         f"GC Content (coding strand): {get_gc_content(dna)}\n\n")
+                         f"GC Content (coding strand): {get_gc_content(dna):.2f}%\n\n")
 
 
 def is_dna(dna):
@@ -84,15 +83,17 @@ def is_dna(dna):
 
 
 def is_mrna(mrna):
-    bases = ["A", "U", "G", "C"]
-    for base in mrna:
-        if base not in bases:
-            return False
-        elif len(mrna) % 3 != 0:
-            return False
-        else:
-            return True
+    if re.fullmatch(r"[AGUC]{3,}", mrna) and len(mrna) % 3 == 0:
+        return True
+    else:
+        return False
+    
 
+def is_codon(codon):
+    if codon not in CODON_TABLE:
+        return False
+    else:
+        return True        
 
 def get_template_strand(mrna):
     bases = {"U": "A", "C": "G", "A": "T", "G": "C"}
@@ -108,6 +109,8 @@ def get_template_strand(mrna):
 def translate(codons):
     protein = []
     for codon in codons:
+        if not is_codon(codon):
+            raise ValueError
         protein.append(CODON_TABLE[codon])
 
     return "-".join(protein)
@@ -123,6 +126,10 @@ def get_codons(mrna):
 
 
 def codon_count(codons):
+    for codon in codons:
+        if not is_codon(codon):
+            raise ValueError
+        
     sorted_codons = sorted(codons, key=lambda codon: codons.count(codon), reverse=True)
     sorted_codons_count = {codon: codons.count(codon) for codon in sorted_codons}
 
@@ -139,13 +146,16 @@ def codon_count(codons):
 
 
 def get_gc_content(dna):
+    if not is_dna(dna):
+        raise ValueError
+    
     count = 0
     for b in dna:
         if b in ["C", "G"]:
             count += 1
 
     gc_content = round(count / len(dna) * 100, 2)
-    return f"{gc_content}%"
+    return gc_content
 
 
 if __name__ == "__main__":
